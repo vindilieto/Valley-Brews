@@ -46,3 +46,38 @@ export async function startCheckout(formData) {
 
   redirect(session?.url ?? "/dashboard?checkout=failed");
 }
+
+// A one-time $1 payment that proves real payments work (class assignment). It changes nothing on the account.
+export async function startTestPayment() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const headerList = await headers();
+  const protocol = headerList.get("x-forwarded-proto") ?? "http";
+  const siteUrl = `${protocol}://${headerList.get("host")}`;
+
+  let session;
+  try {
+    session = await getStripe().checkout.sessions.create({
+      mode: "payment",
+      customer_email: user.email,
+      client_reference_id: String(user.id),
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "usd",
+            unit_amount: 100,
+            product_data: { name: "Valley Brews payment check" },
+          },
+        },
+      ],
+      success_url: `${siteUrl}/pay-test?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl}/pay-test`,
+    });
+  } catch (error) {
+    console.error("Couldn't start test payment:", error.message);
+  }
+
+  redirect(session?.url ?? "/pay-test?failed=1");
+}
