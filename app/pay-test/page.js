@@ -24,6 +24,12 @@ export default async function PayTestPage({ searchParams }) {
   }
   const paid = session?.payment_status === "paid" && session.client_reference_id === String(user.id);
 
+  // Which kind of Stripe key this copy of the site has (only "live" or "test", never the key itself).
+  const key = process.env.STRIPE_SECRET_KEY ?? "";
+  const keyMode = /^(sk|rk)_live_/.test(key) ? "live" : /^(sk|rk)_test_/.test(key) ? "test" : "missing or unrecognized";
+  const siteCopy = process.env.VERCEL_ENV ?? "your computer";
+  const version = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
+
   return (
     <>
       <TopBar user={user} />
@@ -51,6 +57,9 @@ export default async function PayTestPage({ searchParams }) {
               </form>
             </>
           )}
+          <p className="muted hint">
+            Stripe key on this site: <strong>{keyMode}</strong> &middot; site copy: {siteCopy} &middot; version {version}
+          </p>
         </div>
       </main>
     </>
